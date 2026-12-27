@@ -11,6 +11,7 @@
   import UserSettingMenuItem from './UserSettingMenuItem.svelte';
   import { Feature } from '../../../../service/FeatureService';
   import UserBotSettings from '../../../userbot/UserBotSettings.svelte';
+  import AndroidTestMenu from './AndroidTestMenu.svelte';
   let userBotsVisible = false;
 
   let platformId = 'local';
@@ -36,6 +37,7 @@
 
 <div class="setting-list">
   <UserSettingMenuItem />
+  <AndroidTestMenu />
   <DefaultMenuItem name="내 봇" icon="fas fa-bug" menuClick={() => userBotsVisible = true} />
   <DefaultMenuItem menuClick={() => openModal('stream')} name="방송 설정" icon="fas fa-podcast">
     <SettingMenuPlatformIcon slot="extra" {platformId} />

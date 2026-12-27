@@ -143,7 +143,10 @@
     right: 0;
     width: 250px;
     height: auto;
-    overflow: hidden;
+    max-height: calc(100vh - 50px);
+    max-height: calc(100dvh - 50px);
+    overflow-x: hidden;
+    overflow-y: auto;
     box-shadow: var(--primary-setting-shadow);
     transition: transform 0.25s ease-in-out;
 
