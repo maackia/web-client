@@ -2,8 +2,8 @@
   import { onMount } from 'svelte';
   import DefaultMenuItem from './DefaultSettingMenuItem.svelte';
 
-  // Set only after verifying the group and the closed track's opt-in URL.
-  const groupUrl: string = '';
+  // Keep the installation link hidden until the closed track is available.
+  const groupUrl = 'https://groups.google.com/g/mycast-android-testers';
   const playUrl: string = '';
   let android = false;
   let panel: HTMLDialogElement;
@@ -12,7 +12,7 @@
   });
 </script>
 
-{#if android && groupUrl}
+{#if android}
   <DefaultMenuItem name="Android 앱 테스트" icon="fas fa-mobile" menuClick={() => panel.showModal()} />
   <dialog bind:this={panel} aria-labelledby="android-test-title">
     <h3 id="android-test-title">MyCast Android 비공개 테스트</h3>
