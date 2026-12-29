@@ -16,7 +16,7 @@
 <!-- svelte-ignore a11y-no-static-element-interactions -->
 <div class="chat-user-entry" on:click={onEntryClick}>
   <div class="user-icon">
-    <img src={icon} alt={nickname} />
+    {#if icon}<img src={icon} alt={nickname} />{:else}<span class="initial">{Array.from(nickname)[0] ?? "?"}</span>{/if}
   </div>
   <div class="info">
     <div class="nickname">
@@ -29,6 +29,7 @@
 </div>
 
 <style lang="scss">
+  .initial {display:block;text-align:center;line-height:30px;background:var(--primary-hoverground-color)}
   .chat-user-entry {
     display: block;
     width: calc(100% - 10px);

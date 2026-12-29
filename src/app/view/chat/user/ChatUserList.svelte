@@ -2,6 +2,7 @@
   import type { User } from '../../../model/user/User';
   import { ChatNetworkService } from '../../../service/ChatNetworkService';
   import ChatSenderList from './ChatSenderList.svelte';
+  import ChatSenderEntry from './ChatSenderEntry.svelte';
   import ChatUserEntry from './ChatUserEntry.svelte';
 
   import { onMount } from 'svelte';
@@ -24,7 +25,7 @@
     }).catch(() => status='최근 접속자를 불러오지 못했습니다.');
   });
   async function call(p:Person) {
-    if (busy || !confirm(p.nickname+' 님을 호출할까요?')) return;
+    if (busy || p.callable === false || !confirm(p.nickname+' 님을 호출할까요?')) return;
     busy=true;
     try {
       const r=await request('call',p.hash);
@@ -46,15 +47,17 @@
     <div class="recent">최근 접속자</div>
     <div role="status">{status}</div>
     {#each offline as p}
-      <button disabled={busy || p.callable===false} on:click={()=>call(p)}>
-        <span>{p.nickname}</span>{p.callable===false?'호출 불가':p.callable?'호출':'호출 시도'}
-      </button>
+      <div class="offline" class:disabled={p.callable===false}>
+        <ChatSenderEntry hash={p.hash} nickname={p.nickname} on:onentryclick={()=>call(p)}>
+          <span>{p.callable===false?'호출 불가':'호출'}</span>
+        </ChatSenderEntry>
+      </div>
     {/each}
   {/if}
 </ChatSenderList>
 <style>
   .recent {padding:10px; font-weight:bold}
-  button {display:flex; justify-content:space-between; width:100%; background:transparent; border:0; color:inherit; padding:10px; cursor:pointer}
-  button:disabled {opacity:.55; cursor:default}
-  span {overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  .offline {border-bottom:1px solid var(--primary-hoverground-color);cursor:pointer}
+  .disabled {opacity:.72;cursor:default}
+  span {display:block;text-align:center;font-size:12px;line-height:30px;white-space:nowrap}
 </style>
