@@ -64,7 +64,7 @@
     <ChatReplyView />
   </div>
   <div class="chat-user-list" class:hide={activeInterfaceMenu !== 'user'}>
-    <ChatUserList />
+    {#if activeInterfaceMenu === 'user'}<ChatUserList />{/if}
   </div>
   <div class="chat-user-list" class:hide={activeInterfaceMenu !== 'bot'}>
     <ChatBotList />
