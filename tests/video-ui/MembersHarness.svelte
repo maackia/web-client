@@ -1,11 +1,13 @@
 <script lang="ts">
   import '../../static/global.css';
   import ChatUserList from '../../src/app/view/chat/user/ChatUserList.svelte';
+  import ModalLayer from '../../src/app/view/modal/ModalLayer.svelte';
   import { SessionService } from '../../src/app/service/SessionService';
   SessionService.setPrivateKey('fixture-owner');
 </script>
 
 <div class="panel"><ChatUserList /></div>
+<ModalLayer />
 
 <style>
   :global(:root) {

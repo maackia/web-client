@@ -6,7 +6,7 @@
   import { SocketService } from '../../service/SocketService';
   import { ToastService } from '../../service/ToastService';
   import { WindowService } from '../../service/WindowService';
-  import { onMount } from 'svelte';
+  import { onDestroy, onMount } from 'svelte';
 
   let root: HTMLElement;
   let target: NotificationTarget | null = get(NotifyUserService.target);
@@ -14,7 +14,12 @@
   $: icon = target?.icon;
   $: name = target?.nickname;
 
-  NotifyUserService.target.subscribe((v) => (target = v));
+  let sending = false;
+  let error = '';
+  let closed = false;
+
+  onDestroy(NotifyUserService.target.subscribe((v) => (target = v)));
+  onDestroy(() => (closed = true));
 
   onMount(() => {
     root.focus();
@@ -22,8 +27,8 @@
 
   function onKeyDown(e: KeyboardEvent) {
     if (e.key === 'Enter') {
-      notifyUser();
-      WindowService.closeModal();
+      e.preventDefault();
+      onSubmitClick();
     }
   }
 
@@ -33,7 +38,27 @@
     ToastService.toastText(`${name}님에게 호출했어요 !`);
   };
 
+  // Keep the modal open on failure so the user can retry.
+  const notifyOffline = async (call: () => Promise<void>) => {
+    if (sending) return;
+    sending = true;
+    error = '';
+    try {
+      await call();
+      if (!closed) WindowService.closeModal();
+    } catch (e) {
+      // Toasts are drawn behind this layer and are absent from the embedded chat.
+      error = (e as Error).message;
+    } finally {
+      sending = false;
+    }
+  };
+
   const onSubmitClick = () => {
+    if (target?.callOffline) {
+      notifyOffline(target.callOffline);
+      return;
+    }
     notifyUser();
     WindowService.closeModal();
   };
@@ -42,18 +67,23 @@
 <!-- svelte-ignore a11y-no-noninteractive-tabindex -->
 <!-- svelte-ignore a11y-no-static-element-interactions -->
 <div class="modal" bind:this={root} on:keydown={onKeyDown} tabindex="0">
-  <img class="icon" src={icon} alt="호출 유저 아이콘" />
+  {#if icon}
+    <img class="icon" src={icon} alt="호출 유저 아이콘" />
+  {:else}
+    <span class="initial">{Array.from(name ?? '')[0] ?? '?'}</span>
+  {/if}
   <div>
     <div class="title">
       <i class="fas fa-bell" />
-      <p>유저 호출</p>
+      <p>{target?.callOffline ? '오프라인 유저 호출' : '유저 호출'}</p>
     </div>
     <div class="text">
-      <p>호출하시겠어요?</p>
+      {#if target?.callOffline}<p class="name">{name}</p>{/if}
+      <p class:error role={error ? 'alert' : undefined}>{error || '호출하시겠어요?'}</p>
     </div>
   </div>
 
-  <button on:click={onSubmitClick}>
+  <button on:click={onSubmitClick} disabled={sending}>
     <h3>호출</h3>
   </button>
 </div>
@@ -82,7 +112,8 @@
       box-shadow: 1px 1px 5px rgba(1, 1, 0, 0.7);
     }
 
-    img {
+    img,
+    .initial {
       width: 120px;
       height: 120px;
       background: var(--primary-background-color);
@@ -93,6 +124,14 @@
 
       box-shadow: 0px 2px 1px -1px rgba(0, 0, 0, 0.2), 0px 1px 1px 0px rgba(0, 0, 0, 0.14),
         0px 1px 3px 0px rgba(0, 0, 0, 0.12);
+    }
+
+    .initial {
+      font-size: 48px;
+      line-height: 120px;
+      text-align: center;
+      color: var(--primary-foreground-color);
+      background: var(--primary-hoverground-color);
     }
 
     div {
@@ -136,6 +175,16 @@
           line-height: 24px;
           font-size: 20px;
           color: var(--primary-foreground-color);
+        }
+        .error {
+          font-size: 14px;
+        }
+        .name {
+          margin-top: -8px;
+          font-size: 14px;
+          overflow: hidden;
+          white-space: nowrap;
+          text-overflow: ellipsis;
         }
       }
     }

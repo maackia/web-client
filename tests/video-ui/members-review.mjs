@@ -43,6 +43,7 @@ try {
   let dialogs = 0;
   page.on('dialog', (dialog) => { dialogs++; dialog.accept(); });
   const calls = [];
+  const statuses = [429, 204];
   await page.route('https://mycast.xyz:8002/push/**', async (route) => {
     const request = route.request();
     const headers = {
@@ -54,7 +55,7 @@ try {
     assert.equal(request.headers().authorization, 'Bearer fixture-owner');
     if (request.url().endsWith('/call')) {
       calls.push(request.postDataJSON().hash);
-      return route.fulfill({ status: 204, headers });
+      return route.fulfill({ status: statuses.shift(), headers });
     }
     return route.fulfill({
       status: 200, headers, contentType: 'application/json',
@@ -77,11 +78,27 @@ try {
   for (const box of boxes) assert.deepEqual(box, boxes[0], 'Offline rows share the online row layout');
   await page.screenshot({ path: process.env.MEMBERS_SHOT || '../members-list.png' });
   await page.getByText('호출 안되는 사람').click();
-  assert.equal(dialogs, 0, 'Unavailable members cannot be called');
+  const modal = page.locator('.modal');
+  assert.equal(await modal.count(), 0, 'Unavailable members cannot be called');
   await page.getByText('호출되는 사람', { exact: true }).click();
+  await modal.getByText('오프라인 유저 호출').waitFor();
+  assert.equal(await modal.locator('.name').innerText(), '호출되는 사람');
+  assert.deepEqual(calls, [], 'Opening the modal does not call anyone');
+  await page.setViewportSize({ width: 420, height: 420 });
+  await page.screenshot({ path: process.env.CALL_SHOT || '../members-call.png' });
+  await modal.locator('button').click();
+  await modal.getByText('잠시 후 다시 시도해 주세요.').waitFor();
+  await page.screenshot({ path: process.env.ERROR_SHOT || '../members-call-error.png' });
+  assert.equal(await modal.count(), 1, 'A refused call keeps the modal open');
+  await modal.press('Enter');
   await page.getByText('호출 요청을 보냈습니다.').waitFor();
-  assert.deepEqual(calls, ['off1']);
-  assert.equal(dialogs, 1);
+  await modal.waitFor({ state: 'detached' });
+  assert.deepEqual(calls, ['off1', 'off1']);
+  await page.getByText('접속자 하나', { exact: true }).click();
+  await modal.getByText('유저 호출', { exact: true }).waitFor();
+  assert.equal(await modal.locator('.name').count(), 0, 'Online calls keep their existing modal');
+  await page.screenshot({ path: process.env.ONLINE_SHOT || '../members-online-call.png' });
+  assert.equal(dialogs, 0, 'No browser dialogs are used');
   assert.deepEqual(errors, []);
   console.log('PASS: recent members match online rows, are not duplicated, and only callable members can be called.');
 } finally {

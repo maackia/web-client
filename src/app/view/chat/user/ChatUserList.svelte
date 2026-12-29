@@ -6,11 +6,12 @@
   import ChatUserEntry from './ChatUserEntry.svelte';
 
   import { onMount } from 'svelte';
+  import { NotifyUserService } from '../../../model/notification/NotifyUserService';
   import { SessionService } from '../../../service/SessionService';
+  import { WindowService } from '../../../service/WindowService';
   type Person = {hash:string; nickname:string; callable?:boolean};
   let recent: Person[] = [];
   let status = '';
-  let busy = false;
   async function request(action: 'recent'|'call', hash?:string) {
     return fetch('https://mycast.xyz:8002/push/'+action, {
       method:'POST', redirect:'error',
@@ -24,14 +25,17 @@
       recent = await r.json();
     }).catch(() => status='최근 접속자를 불러오지 못했습니다.');
   });
-  async function call(p:Person) {
-    if (busy || p.callable === false || !confirm(p.nickname+' 님을 호출할까요?')) return;
-    busy=true;
-    try {
-      const r=await request('call',p.hash);
-      status=r.ok?'호출 요청을 보냈습니다.':r.status===429?'잠시 후 다시 시도해 주세요.':'지금은 호출할 수 없습니다.';
-    } catch { status='호출에 실패했습니다.'; }
-    finally {busy=false;}
+  function call(p:Person) {
+    if (p.callable === false) return;
+    WindowService.openModal('notify-user');
+    NotifyUserService.setTarget({
+      hash:p.hash, icon:'', nickname:p.nickname,
+      callOffline: async () => {
+        const r=await request('call',p.hash).catch(() => { throw Error('호출에 실패했습니다.'); });
+        if (!r.ok) throw Error(r.status===429?'잠시 후 다시 시도해 주세요.':'지금은 호출할 수 없습니다.');
+        status='호출 요청을 보냈습니다.';
+      }
+    });
   }
   $: offline = recent.filter(p=>!users.some(u=>u.hash===p.hash));
   let users: User[] = [];
