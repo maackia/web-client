@@ -1,4 +1,14 @@
 <script lang="ts">
+  import NewYear from '../NewYear.svelte';
+  let greeting: NewYear;
+  onMount(() => {
+    function greet(e: Event) {
+      const hash = (e as CustomEvent).detail;
+      if (groups.some(g => g.messages.some(m => m.hash === hash) && !isMute(g,bots,botMuteSettings))) greeting.play();
+    }
+    window.addEventListener('year-greet',greet);
+    return () => window.removeEventListener('year-greet',greet);
+  });
   import { onMount } from 'svelte';
   import { get } from 'svelte/store';
   import type { BotMuteSetting } from '../../model/chat/ChatBotMuteSetting';
@@ -86,12 +96,15 @@
   }
 </script>
 
+<div class="year-stage">
+<NewYear chat bind:this={greeting} />
 <div class="chat-list" bind:this={rootView} on:scroll={onScroll}>
   {#each groups as prop (prop.hash)}
     {#if !isMute(prop, bots, botMuteSettings)}
       <ChatEntry {prop} messages={prop.messages} />
     {/if}
   {/each}
+</div>
 </div>
 
 <style lang="scss">
@@ -127,7 +140,7 @@
 
   // 컬러 스크롤링 컬러셋
   .chat-list {
-    background-color: var(--primary-background-color);
+    background-color: transparent;
     scrollbar-color: var(--primary-activeground-color) var(--primary-background-color);
     scrollbar-width: thin;
     &::-webkit-scrollbar {
@@ -144,4 +157,5 @@
       background: var(--primary-activeground-color);
     }
   }
+  .year-stage { position:relative; width:100%; height:100%; background:var(--primary-background-color); }
 </style>

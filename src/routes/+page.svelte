@@ -1,4 +1,5 @@
 <script lang="ts">
+  import NewYear from '../app/view/NewYear.svelte';
   import { onMount } from 'svelte';
   import { SessionService } from '../app/service/SessionService';
   import LoginPage from '../app/view/login/LoginPage.svelte';
@@ -11,6 +12,7 @@
     SessionService.subscribePrivateKey((v) => (userHash = v));
   });
 </script>
+<NewYear />
 
 <main>
   {#if userHash !== null && userHash.length > 0}

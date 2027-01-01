@@ -22,9 +22,21 @@ class GroupedChatServiceInit {
   }
 
   addChat(chat: Chat) {
+    const {type, body, hash} = chat.message;
+    let greet = false;
+    if (typeof window !== 'undefined' && (type === 'chat' || type === 'rich-text')) {
+      let value = body;
+      if (type === 'rich-text' && typeof body === 'string' && body.includes('새해')) {
+        try { value = JSON.parse(body); } catch { value = null; }
+      }
+      const text = type === 'chat' ? value : value?.text;
+      greet = typeof text === 'string' && text.includes('새해');
+    }
     this.#groupedChats.update((it) => {
+      if (greet && it.some(g => g.messages.some(m => m.hash === hash))) greet = false;
       return this.#appendChat(it, chat);
     });
+    if (greet) window.dispatchEvent(new CustomEvent('year-greet', {detail: hash}));
   }
 
   updateReactions(chatHash: string, reactions: ChatReaction[]) {
